@@ -1,0 +1,31 @@
+name: wayside-vendor-images
+
+# Downloads the 21 rights-clean photographs into web/assets/images/ with
+# credits preserved in web/credits.json, and commits them (handoff step 2:
+# stop hotlinking). Manual trigger; runs on GitHub's network since the
+# development sandbox cannot reach Wikimedia.
+on:
+  workflow_dispatch:
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify sources first
+        run: bash scripts/verify-images.sh
+      - name: Download images
+        run: node scripts/vendor-images.mjs
+      - name: Commit vendored images
+        run: |
+          git config user.name "wayside-vendor-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add web/assets/images/
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -m "Vendor story photographs locally with credits (automated)"
+          git push

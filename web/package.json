@@ -1,0 +1,12 @@
+{
+  "name": "wayside-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "serve": "npx --yes http-server -p 8788 -c-1 ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

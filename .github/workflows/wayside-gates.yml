@@ -1,0 +1,67 @@
+name: wayside-gates
+
+on:
+  pull_request:
+    paths: ["web/**", "scripts/**"]
+  push:
+    branches-ignore: []
+    paths: ["web/**", "scripts/**"]
+  workflow_dispatch:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Em-dash gate (must be zero)
+        run: |
+          if grep -rn $'\xe2\x80\x94' web/ scripts/ README.md; then
+            echo "em-dashes found; the style rules forbid them anywhere"; exit 1
+          fi
+          echo "em-dash count: 0"
+
+      - name: JS syntax gate (node --check on extracted scripts)
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          src = pathlib.Path('web/index.html').read_text()
+          for n, s in enumerate(re.findall(r'<script>(.*?)</script>', src, re.S)):
+              pathlib.Path(f'/tmp/ws_{n}.js').write_text(s)
+              print('extracted script', n)
+          PY
+          for f in /tmp/ws_*.js; do node --check "$f"; done
+
+      - name: Tag balance gate
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, sys
+          src = pathlib.Path('web/index.html').read_text()
+          bad = False
+          for t in ['div','section','button','span','main']:
+              o = len(re.findall(f'<{t}[ >]', src)); c = len(re.findall(f'</{t}>', src))
+              print(f'{t}: open {o} close {c}')
+              bad |= (o != c)
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Source image re-verification (all 200 + image/*)
+        run: bash scripts/verify-images.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Playwright behavioral flow (online, full network asserts)
+        working-directory: web
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+          ONLINE=1 npx playwright test --reporter=line
+
+      - name: Upload trace on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: web/test-results/
