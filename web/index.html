@@ -58,6 +58,8 @@ img{display:block;}
   box-shadow:0 4px 14px rgba(0,0,0,.5);font-style:normal;font-weight:800;font-size:.66rem;}
 .pin i b{transform:rotate(-45deg);font-weight:800;}
 .pin.p-gog i{background:#C96A45;} .pin.p-fr i{background:#9FC5E8;}
+.pin.p-cst i{background:#B0553F;color:#F2EFE6;} .pin.p-kco i{background:#C9903B;}
+.rhero .panelart{position:absolute;inset:0;width:100%;height:100%;}
 .pin.pulse::after{content:"";position:absolute;inset:-7px;border-radius:14px;border:2px solid var(--gold);
   animation:pulse 2s ease-out infinite;}
 @keyframes pulse{0%{transform:scale(.6);opacity:1;}100%{transform:scale(1.5);opacity:0;}}
@@ -260,7 +262,7 @@ body[data-tab="docent"] .chatrow{display:flex;}
     </div>
     <div class="searchpill">&#9906;&nbsp; Towns, stories, strange history...</div>
     <div class="sect"><h2>Story map</h2><span id="pincount"></span></div>
-    <div class="mapwrap"><span class="mapbadge">&#9670; 22 stories live</span><div class="map" id="mapExplore"></div></div>
+    <div class="mapwrap"><span class="mapbadge" id="mapbadge">&#9670; Stories live</span><div class="map" id="mapExplore"></div></div>
     <div class="sect"><h2>Featured drives</h2><span>3 routes</span></div>
     <div class="rail" id="routeRail"></div>
     <div class="sect"><h2>Stories near you</h2><span id="nearfrom">from Denver</span></div>
@@ -392,18 +394,23 @@ document.querySelectorAll('.tab').forEach(function(b){
   var h=new Date().getHours(),g=h<5?'Driving late':h<12?'Good morning, driver':h<17?'Good afternoon, driver':'Good evening, driver';
   document.getElementById('hello').textContent=g;
 })();
+function heroArt(wk){
+  var mt=META[wk];
+  if(mt.hero&&M[mt.hero]){var hm=M[mt.hero];return '<img loading="lazy" src="'+hm.url+'" alt="'+esc(hm.cap)+'">';}
+  return '<span class="panelart">'+PANELS[mt.heroPanel]+'</span>';
+}
 function renderRouteRail(){
   var h='';
   WK.forEach(function(wk){
-    var G=W[wk],mt=META[wk],hero=M[mt.hero];
+    var G=W[wk],mt=META[wk];
     var mins=G.rooms.reduce(function(a,r){return a+r.mins;},0);
     h+='<button class="rcard reveal" data-route="'+wk+'">'+
-      '<img loading="lazy" src="'+hero.url+'" alt="'+esc(hero.cap)+'">'+
+      heroArt(wk)+
       '<span class="sc"><span class="tag">'+mt.tag+' &#183; Wayside original</span>'+
       '<h3 class="'+G.disp+'">'+esc(G.name)+'</h3>'+
       '<span class="sub">'+esc(mt.city)+' &#183; '+G.rooms.length+' stories</span>'+
       '<span class="chips"><span class="chip gold">&#9654;&#xFE0E; '+mins+' min of audio</span>'+
-      '<span class="chip">'+mt.miles+' mi route</span><span class="chip">Live guide</span></span></span></button>';
+      '<span class="chip">'+(mt.span||mt.miles+' mi route')+'</span><span class="chip">Live guide</span></span></span></button>';
   });
   document.getElementById('routeRail').innerHTML=h;
 }
@@ -440,22 +447,24 @@ function buildExploreMap(){
         .on('click',function(){openStory(wk,i);});
     });
   });
-  document.getElementById('pincount').textContent='3 routes · 22 pins';
+  var tot=0;WK.forEach(function(wk){tot+=W[wk].rooms.length;});
+  document.getElementById('pincount').textContent=WK.length+' routes · '+tot+' pins';
+  document.getElementById('mapbadge').innerHTML='&#9670; '+tot+' stories live';
 }
 /* ---------- route detail ---------- */
 var curRouteKey=null;
 function openRoute(wk,switchTab){
   curRouteKey=wk;
-  var G=W[wk],mt=META[wk],hero=M[mt.hero];
+  var G=W[wk],mt=META[wk];
   var mins=G.rooms.reduce(function(a,r){return a+r.mins;},0);
-  var h='<div class="rhero"><img src="'+hero.url+'" alt="'+esc(hero.cap)+'">'+
+  var h='<div class="rhero">'+heroArt(wk)+
     '<button class="backfab" id="routeBack" aria-label="All routes">&#8592;</button>'+
     '<div class="sc"><span class="tag" style="color:var(--gold);font-size:.62rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;">'+mt.tag+' &#183; '+esc(mt.city)+'</span>'+
     '<h2 class="'+G.disp+'">'+esc(G.name)+'</h2>'+
     '<span class="sub" style="color:#C4C8D2;font-size:.85rem;font-family:Bitter,serif;">'+esc(G.intro)+'</span></div></div>';
   h+='<div class="statrow"><div class="stat"><b>'+G.rooms.length+'</b><span>Stories</span></div>'+
      '<div class="stat"><b>'+mins+'</b><span>Minutes</span></div>'+
-     '<div class="stat"><b>'+mt.miles+'</b><span>Miles</span></div></div>';
+     '<div class="stat"><b>'+(mt.miles!=null?mt.miles:mt.statN)+'</b><span>'+(mt.miles!=null?'Miles':mt.statL)+'</span></div></div>';
   h+='<button class="startbtn" data-start="'+wk+'">&#9654;&#xFE0E; Start this drive</button>';
   h+='<div class="sect"><h2>The stories</h2><span>Tap for the full exhibit</span></div>';
   h+='<div class="storyrail" id="chRail">';
@@ -473,9 +482,9 @@ function openRoute(wk,switchTab){
   document.getElementById('page-route').innerHTML=h;
   var oh='';
   WK.filter(function(k){return k!==wk;}).forEach(function(o){
-    var om=META[o],ohero=M[om.hero];
+    var om=META[o];
     oh+='<button class="rcard" style="aspect-ratio:16/9;flex:0 0 74%;" data-route="'+o+'">'+
-      '<img loading="lazy" src="'+ohero.url+'" alt=""><span class="sc"><span class="tag">'+om.tag+'</span>'+
+      heroArt(o)+'<span class="sc"><span class="tag">'+om.tag+'</span>'+
       '<h3 class="'+W[o].disp+'" style="font-size:1.4rem;">'+esc(W[o].name)+'</h3></span></button>';
   });
   document.getElementById('otherRail').innerHTML=oh;
@@ -515,6 +524,7 @@ function openStory(wk,i){
   h+='<div class="sbody"><span class="loc">'+esc(W[wk].name)+' &#183; '+esc(r.loc)+'</span>'+
     '<h3>'+esc(r.title)+'</h3>'+
     '<p class="lede">'+esc(r.lede)+'</p><p class="body">'+esc(r.body)+'</p>';
+  if(r.more)r.more.forEach(function(mp){h+='<p class="body">'+esc(mp)+'</p>';});
   if(r.pull)h+='<div class="qrow"><div class="q">&#8220;'+esc(r.pull.q)+'&#8221;</div><div class="a">'+esc(r.pull.a)+'</div></div>';
   if(r.num)h+='<div class="numrow"><b>'+r.num.n+'</b><span>'+esc(r.num.l)+'</span></div>';
   if(r.arts&&r.arts.length){h+='<div class="arts">';
@@ -539,6 +549,7 @@ var mini=document.getElementById('mini'),player=document.getElementById('player'
 function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
 function docentScript(wk,i){
   var r=W[wk].rooms[i],bits=[r.lede,r.body];
+  (r.more||[]).forEach(function(mp){bits.push(mp);});
   (r.arts||[]).forEach(function(a){bits.push(a.n+'. '+a.p);});
   bits.push('In the field: '+r.field);
   return bits.join(' ');
@@ -695,9 +706,17 @@ function boot(){renderRouteRail();renderNearRail();buildExploreMap();watchReveal
 Promise.all([
   fetch('wayside-data.json').then(function(r){if(!r.ok)throw new Error('data '+r.status);return r.json();}),
   fetch('wayside-guide-brain.txt').then(function(r){if(!r.ok)throw new Error('brain '+r.status);return r.text();}),
-  fetch('assets/images/local-map.json').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})
+  fetch('assets/images/local-map.json').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
+  fetch('wayside-more.json').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})
 ]).then(function(res){
   var d=res[0];W=d.W;M=d.M;PANELS=d.PANELS;META=d.META;SYSPROMPT=res[1];
+  if(res[3]){
+    var mo=res[3];
+    Object.keys(mo.M||{}).forEach(function(k){M[k]=mo.M[k];});
+    Object.keys(mo.PANELS||{}).forEach(function(k){PANELS[k]=mo.PANELS[k];});
+    Object.keys(mo.META||{}).forEach(function(k){META[k]=mo.META[k];});
+    Object.keys(mo.W||{}).forEach(function(k){W[k]=mo.W[k];WK.push(k);heardMap[k]=[];});
+  }
   if(res[2]){Object.keys(res[2]).forEach(function(k){if(M[k])M[k].url=res[2][k];});}
   boot();
 }).catch(function(e){

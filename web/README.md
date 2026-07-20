@@ -5,6 +5,14 @@ per `docs/wayside-handoff.md`, which governs this directory. Content loads at
 runtime from `wayside-data.json`, byte-for-byte the file from the handoff
 package. The guide system prompt loads from `wayside-guide-brain.txt`.
 
+Additional story collections load from `wayside-more.json` (built by the
+session's content pipeline from `db/custer-life.json` and the verified
+KC-to-Weatherford drive plan; regenerate with the build script rather than
+hand-editing). Collections without photographs use Wayside original story
+panels (inline SVG) and set `heroPanel` in META; the loader merges routes,
+panels, and META at boot and every count in the UI is computed, never
+hardcoded.
+
 ## Run
 
 ```bash
